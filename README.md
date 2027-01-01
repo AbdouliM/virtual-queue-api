@@ -5,7 +5,22 @@ Visitors take a ticket and follow their position. An agent calls the next visito
 
 Built with FastAPI.
 
-## Run locally
+## Run with Docker
+
+You need Docker with Compose.
+
+```powershell
+docker compose up --build --wait
+```
+
+The interactive documentation is at <http://localhost:8010/docs>.
+
+```powershell
+docker compose logs api      # read the logs
+docker compose down          # stop
+```
+
+## Run without Docker
 
 You need Python 3.12. The commands are for PowerShell.
 
@@ -55,6 +70,18 @@ Taking a ticket returns:
 ```powershell
 .venv\Scripts\python -m pytest
 ```
+
+## CI pipeline
+
+Every pull request runs these checks. A merge to `main` runs them again.
+
+| Check | Tool | Fails when |
+|---|---|---|
+| Test | pytest | a test fails |
+| Build image | Docker Compose | the image does not build or the API does not start |
+| SAST | Semgrep | a security rule matches the code or the Dockerfile |
+
+The Semgrep report can be downloaded from the page of each workflow run.
 
 ## Known limits
 
