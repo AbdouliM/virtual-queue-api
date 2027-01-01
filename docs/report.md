@@ -115,7 +115,7 @@ Chaque pull request lance les quatre premières étapes. Un merge sur `main` les
 | 5. Publication | Envoie l'image sur GitHub Container Registry | Build, déploiement |
 
 Un échec bloque les étapes qui en dépendent : une image dont les tests échouent n'est jamais publiée.
-Le pipeline complet dure environ 3 minutes (figure 2).
+Le pipeline complet dure environ 3 minutes.
 
 Les 11 tests vérifient l'ordre d'appel, l'annulation, les erreurs, les métriques et les logs.
 
@@ -142,10 +142,10 @@ Exemple de log :
  "trace_id": "8ad21e773b85bf135a499acdf6a036b4"}
 ```
 
-Le champ `trace_id` relie les logs aux traces : on copie l'identifiant dans Grafana et on retrouve la requête (figure 5).
+Le champ `trace_id` relie les logs aux traces : on copie l'identifiant dans Grafana et on retrouve la requête.
 
 Le **dashboard** Grafana affiche le taux de succès, les requêtes par seconde, les requêtes par statut et le temps de
-réponse p95, c'est-à-dire le temps sous lequel passent 95 % des requêtes (figure 4).
+réponse p95, c'est-à-dire le temps sous lequel passent 95 % des requêtes.
 Il est chargé automatiquement au démarrage.
 
 Les routes `/healthz` et `/metrics` ne sont pas comptées : elles sont appelées par des outils, et non par des utilisateurs.
@@ -176,7 +176,7 @@ Un scan sans problème ne prouve pas que l'API est sans faille : il montre que c
 
 ## 8. Kubernetes
 
-- Un **Deployment** décrit l'API à lancer. Si le pod disparaît, Kubernetes en crée un nouveau (figure 11).
+- Un **Deployment** décrit l'API à lancer. Si le pod disparaît, Kubernetes en crée un nouveau.
 - Un **Service** donne à l'API une adresse fixe dans le cluster, même si le pod change.
 - La **readiness probe** vérifie que l'API est prête avant de lui envoyer des requêtes.
 - La **liveness probe** redémarre le conteneur si l'API ne répond plus.
@@ -194,17 +194,6 @@ Il y a une seule copie, car les tickets sont en mémoire et deux copies ne les p
 | Deux en-têtes HTTP sont absents | Les ajouter à chaque réponse |
 | Prometheus, Tempo et Grafana tournent avec Docker Compose | Les déployer aussi dans Kubernetes |
 
-## 10. Leçons apprises
-
-- **Le premier commit est important.** Notre dépôt a été créé vide : `main` n'existait pas et la première pull request
-  ne pouvait pas être ouverte. Nous avons créé `main`, puis replacé notre branche dessus.
-- **Les petites pull requests sont plus faciles à relire.** Une pull request par phase a donné des questions et des
-  réponses claires.
-- **Un test réussi ne suffit pas.** Le pipeline démarre aussi le conteneur et le déploie, ce qui vérifie le Dockerfile
-  et les fichiers Kubernetes.
-- **Un choix simple a des conséquences.** Garder les tickets en mémoire rend le code court, mais limite Kubernetes
-  à une seule copie.
-
 ## Conclusion
 
 Chaque modification du service est testée, scannée et déployée automatiquement dans un cluster temporaire, puis l'image
@@ -214,75 +203,4 @@ Ce projet nous a montré que le code n'est qu'une partie du travail : la façon 
 surveiller compte autant. La première amélioration serait une base de données, pour garder les tickets et lancer
 plusieurs copies de l'API.
 
-## Annexe : captures et résultats
-
-### Pipeline CI/CD
-
-![Pipeline CI/CD](evidence/pipeline-ci.png)
-
-*Figure 2 : toutes les étapes réussissent sur `main`, des tests à la publication de l'image*
-
-### Résultat SAST
-
-```text
-Scan completed successfully.
-  Findings: 0 (0 blocking)
-  Rules run: 158
-  Targets scanned: 12
-  Parsed lines: ~100.0%
-Ran 158 rules on 12 files: 0 findings.
-```
-
-### Résultat DAST
-
-![Rapport OWASP ZAP](evidence/zap-report.png)
-
-*Figure 3 : rapport OWASP ZAP, sans alerte haute ou moyenne*
-
-### Dashboard
-
-![Dashboard Grafana](evidence/grafana-dashboard.png)
-
-*Figure 4 : taux de succès, trafic, statuts et temps de réponse dans Grafana*
-
-### Trace
-
-![Trace dans Grafana](evidence/tempo-trace.png)
-
-*Figure 5 : une requête retrouvée avec l'identifiant présent dans les logs*
-
-### Logs JSON
-
-![Logs JSON](evidence/logs-json.png)
-
-*Figure 6 : une ligne par requête, avec sa route, son statut, sa durée et son identifiant de trace*
-
-### Page des métriques
-
-![Page des métriques](evidence/metrics.png)
-
-*Figure 7 : nombre de requêtes par route et par statut*
-
-### Cible Prometheus
-
-![Cible Prometheus](evidence/prometheus-target.png)
-
-*Figure 8 : Prometheus lit les métriques de l'API (état : UP)*
-
-### Pod et service Kubernetes
-
-![Pod et service Kubernetes](evidence/kubernetes.png)
-
-*Figure 9 : l'API tourne dans un pod, derrière un service*
-
-### API dans Kubernetes
-
-![API dans Kubernetes](evidence/kubernetes-api.png)
-
-*Figure 10 : l'API du cluster, ouverte sur le port 8020*
-
-### Redémarrage automatique
-
-![Redémarrage automatique](evidence/kubernetes-restart.png)
-
-*Figure 11 : le pod est supprimé, et Kubernetes en démarre un nouveau*
+Les captures (pipeline, scans, dashboard, traces, logs et Kubernetes) sont dans le rapport PDF remis avec le projet.
