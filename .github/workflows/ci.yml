@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest
+
+  image:
+    name: Build image
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image and start the API
+        run: docker compose up --build --detach --wait
+      - name: Take a ticket
+        run: curl --fail -X POST http://localhost:8010/queues/general/tickets
+
+  sast:
+    name: SAST
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install semgrep==1.190.0
+      - name: Scan the code with Semgrep
+        run: semgrep scan --error --metrics=off --config p/python --config p/dockerfile --sarif-output=semgrep.sarif
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: semgrep-report
+          path: semgrep.sarif
