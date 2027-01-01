@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build the image and start the API
-        run: docker compose up --build --detach --wait
+        run: docker compose up --build --detach --wait api
       - name: Take a ticket
         run: curl --fail -X POST http://localhost:8010/queues/general/tickets
 
