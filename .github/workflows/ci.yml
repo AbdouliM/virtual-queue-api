@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  IMAGE: ghcr.io/abdoulim/virtual-queue-api:latest
+
 jobs:
   test:
     name: Test
@@ -47,3 +50,49 @@ jobs:
         with:
           name: semgrep-report
           path: semgrep.sarif
+
+  deploy:
+    name: Deploy to Kubernetes and DAST
+    needs: [test, sast]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create a kind cluster
+        run: kind create cluster --wait 120s
+      - name: Build the image and load it into the cluster
+        run: |
+          docker build --tag "$IMAGE" .
+          kind load docker-image "$IMAGE"
+      - name: Deploy the API
+        run: |
+          kubectl apply -f k8s
+          kubectl rollout status deployment/virtual-queue-api --timeout=120s
+      - name: Scan the running API with ZAP
+        run: |
+          kubectl port-forward service/virtual-queue-api 8020:80 &
+          curl --fail --silent --max-time 5 --retry 10 --retry-all-errors http://localhost:8020/healthz
+          mkdir -m 777 reports
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk" ghcr.io/zaproxy/zaproxy:2.17.1 \
+            zap-api-scan.py -t http://localhost:8020/openapi.json -f openapi -r zap.html -I
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-report
+          path: reports/
+
+  publish:
+    name: Publish image
+    if: github.event_name == 'push'
+    needs: [image, deploy]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Log in to GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+      - name: Build and push the image
+        run: |
+          docker build --tag "$IMAGE" .
+          docker push "$IMAGE"

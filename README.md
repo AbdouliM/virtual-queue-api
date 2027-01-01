@@ -3,7 +3,7 @@
 A small REST API for a virtual waiting line (clinic, bank, public office).
 Visitors take a ticket and follow their position. An agent calls the next visitor.
 
-Built with FastAPI.
+Built with FastAPI. The report is in [docs/report.md](docs/report.md).
 
 ## Run with Docker
 
@@ -31,6 +31,31 @@ py -3.12 -m venv .venv
 ```
 
 The interactive documentation is at <http://localhost:8010/docs>.
+
+## Run in Kubernetes
+
+You need Docker, [kind](https://kind.sigs.k8s.io) and kubectl.
+
+```powershell
+kind create cluster --name virtual-queue
+kubectl apply -f k8s
+kubectl rollout status deployment/virtual-queue-api
+kubectl port-forward service/virtual-queue-api 8020:80
+```
+
+The API is at <http://localhost:8020/docs>. Press Ctrl + C to stop the port-forward.
+
+```powershell
+kind delete cluster --name virtual-queue
+```
+
+## Published image
+
+The pipeline publishes the image after each merge to `main`:
+
+```powershell
+docker run --rm -p 8030:8000 ghcr.io/abdoulim/virtual-queue-api:latest
+```
 
 ## Endpoints
 
@@ -96,8 +121,10 @@ Every pull request runs these checks. A merge to `main` runs them again.
 | Test | pytest | a test fails |
 | Build image | Docker Compose | the image does not build or the API does not start |
 | SAST | Semgrep | a security rule matches the code or the Dockerfile |
+| Deploy to Kubernetes and DAST | kind, OWASP ZAP | the API does not start in the cluster, or the scan cannot run |
+| Publish image (only on `main`) | GitHub Container Registry | the image cannot be pushed |
 
-The Semgrep report can be downloaded from the page of each workflow run.
+The Semgrep and ZAP reports can be downloaded from the page of each workflow run.
 
 ## Known limits
 

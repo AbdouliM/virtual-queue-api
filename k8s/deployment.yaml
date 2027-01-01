@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: virtual-queue-api
+spec:
+  replicas: 1 # tickets are in memory, so only one copy can run
+  selector:
+    matchLabels:
+      app: virtual-queue-api
+  template:
+    metadata:
+      labels:
+        app: virtual-queue-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/abdoulim/virtual-queue-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi

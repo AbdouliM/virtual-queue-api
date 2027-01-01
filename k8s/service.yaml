@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: virtual-queue-api
+spec:
+  selector:
+    app: virtual-queue-api
+  ports:
+    - port: 80
+      targetPort: 8000
