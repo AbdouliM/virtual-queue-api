@@ -4,6 +4,8 @@ from uuid import UUID, uuid4
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
+from app import observability
+
 
 class Service(StrEnum):
     GENERAL = "general"
@@ -26,7 +28,8 @@ class Queue:
         self.now_serving: int | None = None
 
 
-app = FastAPI(title="Virtual Queue API", version="1.0.0")
+app = FastAPI(title="Virtual Queue API", version="1.0.0", telemetry=observability.TRACING)
+observability.setup(app)
 
 # Tickets are kept in memory: they are lost when the API stops
 tickets: dict[UUID, Ticket] = {}

@@ -1,0 +1,6 @@
+apiVersion: 1
+
+providers:
+  - name: Virtual Queue
+    options:
+      path: /etc/grafana/dashboards

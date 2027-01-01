@@ -42,6 +42,7 @@ The interactive documentation is at <http://localhost:8010/docs>.
 | `GET /queues/{service}` | People waiting and last number called |
 | `POST /queues/{service}/next` | Call the next ticket |
 | `GET /healthz` | The API is alive |
+| `GET /metrics` | Prometheus metrics |
 
 Services: `general`, `payment`, `information`.
 
@@ -70,6 +71,21 @@ Taking a ticket returns:
 ```powershell
 .venv\Scripts\python -m pytest
 ```
+
+## Observability
+
+`docker compose up --build --wait` also starts the observability tools:
+
+| Interface | Address |
+|---|---|
+| Grafana dashboard | <http://localhost:3001/d/virtual-queue> |
+| Prometheus | <http://localhost:9091> |
+| Raw metrics | <http://localhost:8010/metrics> |
+
+- **Metrics**: request count and response time, collected by Prometheus.
+- **Logs**: one JSON line per request, read with `docker compose logs api`. Each line has a `trace_id`.
+- **Traces**: one trace per request, sent with OpenTelemetry to Tempo.
+  In Grafana, open **Explore**, choose **Tempo** and search for a `trace_id`.
 
 ## CI pipeline
 
