@@ -1,0 +1,62 @@
+# Virtual Queue API
+
+A small REST API for a virtual waiting line (clinic, bank, public office).
+Visitors take a ticket and follow their position. An agent calls the next visitor.
+
+Built with FastAPI.
+
+## Run locally
+
+You need Python 3.12. The commands are for PowerShell.
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m uvicorn app.main:app --reload --port 8010
+```
+
+The interactive documentation is at <http://localhost:8010/docs>.
+
+## Endpoints
+
+| Method and path | Purpose |
+|---|---|
+| `POST /queues/{service}/tickets` | Take a ticket |
+| `GET /tickets/{id}` | Read its status and position |
+| `DELETE /tickets/{id}` | Cancel a waiting ticket |
+| `GET /queues/{service}` | People waiting and last number called |
+| `POST /queues/{service}/next` | Call the next ticket |
+| `GET /healthz` | The API is alive |
+
+Services: `general`, `payment`, `information`.
+
+## Examples
+
+```powershell
+curl.exe -X POST http://localhost:8010/queues/general/tickets
+curl.exe http://localhost:8010/queues/general
+curl.exe -X POST http://localhost:8010/queues/general/next
+```
+
+Taking a ticket returns:
+
+```json
+{
+  "id": "87d724fb-1e68-4a82-a176-e278c61a68fd",
+  "service": "general",
+  "number": 1,
+  "status": "waiting",
+  "position": 1
+}
+```
+
+## Tests
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+## Known limits
+
+- Tickets are kept in memory: they are lost when the API stops, and only one copy of the API can run.
+- There is no login: anyone who can reach the API can call the next ticket.
